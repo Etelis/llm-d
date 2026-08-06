@@ -58,6 +58,8 @@ spec:
               name: vllm-config
             - mountPath: /.triton
               name: triton-cache
+            - mountPath: /root/.cache
+              name: hf-cache
           startupProbe:
             initialDelaySeconds: 30
             periodSeconds: 30
@@ -65,12 +67,12 @@ spec:
             failureThreshold: 240
           livenessProbe:
             periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 30
+            failureThreshold: 6
           readinessProbe:
             periodSeconds: 5
-            timeoutSeconds: 2
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 6
       volumes:
         - name: shm
           emptyDir:
@@ -81,4 +83,7 @@ spec:
         - name: vllm-config
           emptyDir: {}
         - name: triton-cache
+          emptyDir: {}
+        # Survive container restarts without re-downloading the ~560GB model.
+        - name: hf-cache
           emptyDir: {}

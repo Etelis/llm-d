@@ -118,6 +118,18 @@ kubectl rollout status deployment/agentic-serving-gpu-vllm-prefill -n ${NAMESPAC
 kubectl rollout status deployment/agentic-serving-gpu-vllm-decode -n ${NAMESPACE}
 ```
 
+### Operational notes
+
+The decode deployment sets `--api-server-count=4`: vLLM's API front end is a single asyncio
+process by default, and its event loop is shared between streaming responses and the `/health`
+endpoint, so at around 60 concurrent streaming sessions health checks time out and the kubelet
+kills an otherwise healthy pod. For the same reason, the liveness and readiness probes use
+generous timeouts and failure thresholds — under sustained streaming load a busy event loop
+can take seconds to respond even while tokens are flowing normally. The pods also mount an
+`emptyDir` at `/root/.cache` so the HuggingFace download survives container restarts within
+the pod; without it, every restart re-downloads the ~560GB model through the startup probe
+window.
+
 ## Verification
 
 ### 1. Get the IP of the Proxy
